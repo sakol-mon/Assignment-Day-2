@@ -1,0 +1,45 @@
+services:
+  mu-li-db:
+    image: mariadb
+    container_name: mu-li-db
+    environment:
+      MYSQL_ROOT_PASSWORD: my_secret_password
+      MYSQL_DATABASE: mu-li-dw
+      MYSQL_USER: user
+      MYSQL_PASSWORD: user
+    ports:
+      - "6001:3306"
+    volumes:
+      - mu-li-dbdata:/var/lib/mysql
+      - mu-li-dblog:/var/log/mysql
+      - ./mu-li/config/my.conf:/etc/mysql/conf.d/config-file.cnf
+      - ./mu-li/init:/docker-entrypoint-initdb.d
+    networks:
+      - mu-li-network
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin
+    environment:
+      PMA_ARBITRARY: 1
+    restart: always
+    ports:
+      - 8080:80
+    networks:
+      - mu-li-network
+  alma-report-pipeline:
+    container_name: alma-report-pipeline
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - mu-li-db
+    volumes:
+      - .:/sample_etl_cronjob
+    networks:
+      - mu-li-network
+volumes:
+  mu-li-dbdata: {}
+  mu-li-dblog: {}
+networks:
+  mu-li-network:
+    driver: bridge

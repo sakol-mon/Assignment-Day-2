@@ -1,0 +1,44 @@
+import xml.etree.ElementTree as ET
+import pandas as pd
+
+all_rows = []
+column_mapping = {}
+
+tree = ET.parse('data/alma_response.xml')
+root = tree.getroot()
+
+# ดึง mapping ของชื่อคอลัมน์จาก Schema
+if not column_mapping:
+    for e in root.iter():
+        if 'name' in e.attrib and e.attrib['name'].startswith('Column'):
+            col_id = e.attrib['name']
+            col_name = e.attrib.get('{urn:saw-sql}columnHeading')
+            if col_name:
+                column_mapping[col_id] = col_name
+
+# ดึงข้อมูลแถว
+rows = [e for e in root.iter() if e.tag.endswith('Row')]
+for row in rows:
+    row_data = {}
+    for col in row:
+        # ตัด namespace ออกเพื่อเอาแค่ชื่อ tag (เช่น Column0, Column1)
+        col_name = col.tag.split('}')[-1] if '}' in col.tag else col.tag
+        row_data[col_name] = col.text
+
+    if row_data:
+        all_rows.append(row_data)
+
+
+# นำข้อมูลมาแปลงเป็น DataFrame
+if all_rows:
+    df = pd.DataFrame(all_rows)
+
+    # เปลี่ยนชื่อคอลัมน์ตามที่ดึงมาจาก XML Schema
+    if column_mapping:
+        df.rename(columns=column_mapping, inplace=True)
+
+
+df.to_excel("data/01_extracted_data.xlsx", index=False)
+
+
+
